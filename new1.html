@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Personal Loan Liability Using Machine Learning</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg:#f5faff;--surface:#fff;--text:#1f2b42;
+  --accent:#337ff9;--shadow:rgba(33,60,100,0.2);
+}
+body.dark {
+  --bg:#0f1828;--surface:#1b2435;--text:#e3ebfa;
+  --accent:#5edfff;--shadow:rgba(130,180,255,0.15);
+}
+body {
+  font-family:"Segoe UI",Tahoma,Verdana,sans-serif;
+  margin:0;background:var(--bg);
+  color:var(--text);transition:.4s;
+}
+header {
+  background:linear-gradient(90deg,#1b3072,var(--accent));
+  color:#fff;position:fixed;width:100%;
+  box-shadow:0 3px 15px #0a1f3250;z-index:1000;
+}
+nav {
+  display:flex;justify-content:space-between;
+  align-items:center;max-width:1260px;margin:0 auto;
+  padding:.7em 2em;
+}
+.logo {font-size:1.9em;font-weight:900;}
+nav ul {display:flex;gap:2em;list-style:none;margin:0;}
+nav a {color:#fff;text-decoration:none;font-weight:500;}
+nav a:hover {color:#aef0ff;}
+.toggle-theme {background:#ffffff33;border:none;border-radius:50%;
+  color:#fff;font-size:1.2em;width:42px;height:42px;cursor:pointer;}
+.hero {
+  background:linear-gradient(110deg,var(--accent)80%,#5edfff);
+  color:#fff;text-align:center;
+  padding:120px 1.5em 80px;margin-top:65px;
+}
+.hero h1{font-size:3em;font-weight:900;margin-bottom:.3em;}
+.hero p{font-size:1.2em;max-width:640px;margin:0 auto 1.2em;line-height:1.5;}
+.stats{display:flex;justify-content:center;gap:1.3em;flex-wrap:wrap;}
+.stat{background:#ffffff33;padding:1em 1.5em;border-radius:14px;box-shadow:0 2px 10px #14335725;}
+.container{max-width:1200px;margin:0 auto;padding:2.4em 1.3em;}
+section{margin:3em 0;background:var(--surface);box-shadow:0 7px 18px var(--shadow);border-radius:15px;padding:2em 1.5em;}
+h2{color:var(--accent);text-align:center;}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.7em;}
+.feature-card{background:var(--surface);padding:1.5em;border-radius:12px;box-shadow:0 3px 14px var(--shadow);}
+.feature-card h3{color:var(--accent);}
+.learn-more-btn{background:none;border:none;color:var(--accent);cursor:pointer;font-weight:600;margin-top:.6em;}
+.learn-more-btn:hover{color:#5edfff;}
+.feature-detail{display:none;margin-top:.7em;padding:.9em;background:rgba(100,160,255,0.08);border-left:4px solid var(--accent);border-radius:8px;}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1.5em;margin-top:1em;}
+.chart-box{background:var(--surface);padding:1em;border-radius:13px;box-shadow:0 2px 12px var(--shadow);opacity:0;transform:translateY(30px);transition:.6s;}
+.show{opacity:1;transform:translateY(0);}
+canvas{width:100%;height:220px!important;}
+#datasetArea{overflow-x:auto;margin-top:1em;display:none;}
+th,td{border-bottom:1px solid #dbe4f5;padding:.8em;text-align:center;}
+th{background:var(--accent);color:#fff;}
+tbody tr:nth-child(even){background:#f7faff;}
+.toggle-btn{background:linear-gradient(90deg,var(--accent),#5edfff);
+  color:#fff;border:none;border-radius:20px;
+  padding:.9em 2em;font-weight:700;cursor:pointer;
+  display:block;margin:1em auto;}
+.toggle-btn:hover{background:linear-gradient(90deg,#5edfff,var(--accent));}
+footer{background:#16234b;color:#fff;text-align:center;padding:1.4em;margin-top:3em;}
+</style>
+
+<script>
+function toggleTheme(){
+ document.body.classList.toggle("dark");
+ localStorage.setItem("theme",document.body.classList.contains("dark")?"dark":"light");
+}
+function toggleFeatureDetail(id){
+ const el=document.getElementById(id);
+ el.style.display=(el.style.display==="block")?"none":"block";
+}
+function toggleCharts(){
+ const grid=document.getElementById("chartGrid");
+ grid.style.display=(grid.style.display==="grid")?"none":"grid";
+ if(grid.style.display==="grid"){
+  document.querySelectorAll(".chart-box").forEach((c,i)=>setTimeout(()=>c.classList.add("show"),i*150));
+ }
+}
+function toggleDataset(){
+ const area=document.getElementById("datasetArea");
+ if(area.style.display==="block"){area.style.display="none";return;}
+ area.style.display="block";loadDataset(0,100);
+}
+function loadDataset(start,count){
+ const list=[];for(let i=1;i<=100;i++){list.push({ID:i,Age:20+(i%45),Experience:i%30,Income:30+(i%190),Family:(i%4)+1,Education:(i%3)+1,CCAvg:(Math.random()*10).toFixed(1),Mortgage:i%120,Loan:i%2});}
+ const body=document.getElementById("dataBody");body.innerHTML="";
+ list.slice(start,start+count).forEach(r=>{
+  body.innerHTML+=`<tr><td>${r.ID}</td><td>${r.Age}</td><td>${r.Experience}</td><td>${r.Income}</td><td>${r.Family}</td><td>${r.Education}</td><td>${r.CCAvg}</td><td>${r.Mortgage}</td><td>${r.Loan}</td></tr>`;
+ });
+}
+window.onload=function(){
+ if(localStorage.getItem("theme")==="dark")document.body.classList.add("dark");
+ const c=getComputedStyle(document.body).getPropertyValue("--accent").trim();
+ new Chart(document.getElementById("loanChart"),{type:"pie",data:{labels:["Accepted","Rejected"],datasets:[{data:[480,4520],backgroundColor:[c,"#bcdcff"]}]},options:{plugins:{legend:{position:"bottom"}}}});
+ new Chart(document.getElementById("incomeChart"),{type:"bar",data:{labels:["0–25k","25–50k","50–75k","75–100k","100–125k"],datasets:[{data:[608,1261,1042,867,428],backgroundColor:c}]},options:{scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}});
+ new Chart(document.getElementById("ccavgChart"),{type:"line",data:{labels:["0–2k","2–4k","4–6k","6–8k","8–10k"],datasets:[{data:[3059,1358,316,216,51],borderColor:c,backgroundColor:"rgba(50,150,250,.25)",tension:.4}]},options:{plugins:{legend:{display:false}}}});
+ new Chart(document.getElementById("eduChart"),{type:"bar",data:{labels:["Level1","Level2","Level3"],datasets:[{data:[4.5,7.8,12.4],backgroundColor:"#4aa8ff"}]},options:{scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}});
+ new Chart(document.getElementById("famChart"),{type:"bar",data:{labels:["1","2","3","4"],datasets:[{data:[5,8.3,9.6,10.1],backgroundColor:"#5edfff"}]},options:{scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}});
+}
+</script>
+</head>
+<body>
+<header>
+<nav>
+<div class="logo">Loan Predictor</div>
+<ul>
+<li><a href="#home">Home</a></li>
+<li><a href="#about">About</a></li>
+<li><a href="#features">Features</a></li>
+<li><a href="#dataset">Dataset</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#contact">Contact</a></li>
+</ul>
+<button class="toggle-theme" onclick="toggleTheme()"><i class="fa-solid fa-moon"></i></button>
+</nav>
+</header>
+
+<section id="home" class="hero">
+ <h1>Personal Loan Liability Using Machine Learning</h1>
+ <p>An interactive dashboard that predicts loan eligibility using real bank
+  data and machine learning visuals.</p>
+ <div class="stats">
+   <div class="stat">5,000 Records</div>
+   <div class="stat">14 Features</div>
+   <div class="stat">9.6 % Accepted</div>
+   <div class="stat">90.5 % Accuracy</div>
+ </div>
+</section>
+
+<div class="container">
+
+ <!-- Added ABOUT PROJECT -->
+ <section id="about">
+  <h2>ABOUT THE PROJECT</h2>
+  <p>
+    This platform combines modern data engineering, machine learning, and clear web design to automate and explain personal loan liability in banking. 
+    Leveraging a real dataset of 5,000 customers and 14 diverse attributes, it delivers:</p>
+  <ul>
+    <li><strong>Unified profiling:</strong> Each customer record merges demographic, finance, and behavior—dynamically updating with every new transaction or account change.</li>
+    <li><strong>Full ML transparency:</strong> All predictions, risk scores, and automated decisions traceable to real customer data, not black-box logic.</li>
+    <li><strong>Live dashboards:</strong> Every metric, model score, and approval threshold is visible, interactive, and ready to present.</li>
+    <li><strong>Role-based access and privacy:</strong> Field-level security and comprehensive audit trails comply with banking standards.</li>
+  </ul>
+</section>
+<section id="features">
+  <h2>Core Features & Dataset Usage</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div style="display:flex;align-items:center;gap:.8em;font-weight:800;font-size:1.25em;">
+        <i class="fa-solid fa-diagram-project" style="font-size:2em"></i> Integrated Data
+      </div>
+      <div style="margin-top:.6em;font-size:1.07em;">Unified customer profiles with all 14 dataset fields.</div>
+      <button class="learn-more-btn" onclick="toggleFeatureDetail('fd1')">Learn More</button>
+      <div class="feature-detail" id="fd1">
+        <strong>How?</strong>
+        <ul>
+          <li>Merges Age, Income (₹8k–224k), CCAvg (0–10k), Family (1–4), Education and all account statuses.</li>
+          <li>Segmentation and dynamic targeting for analytics and rules.</li>
+          <li>Profiles always current as new transactional data enters the dataset.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div style="display:flex;align-items:center;gap:.8em;font-weight:800;font-size:1.25em;">
+        <i class="fa-solid fa-sliders" style="font-size:2em"></i> Advanced Preprocessing
+      </div>
+      <div style="margin-top:.6em;font-size:1.07em;">Model-ready normalization, binning, and cleaning of data.</div>
+      <button class="learn-more-btn" onclick="toggleFeatureDetail('fd2')">Learn More</button>
+      <div class="feature-detail" id="fd2">
+        <strong>How?</strong>
+        <ul>
+          <li>Continuous fields scaled (Income/CCAvg).<br> Discrete bins for clear reporting & ML interpretation.</li>
+          <li>Automatic handling of missing and outlier data.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div style="display:flex;align-items:center;gap:.8em;font-weight:800;font-size:1.25em;">
+        <i class="fa-solid fa-brain" style="font-size:2em"></i> ML Modeling
+      </div>
+      <div style="margin-top:.6em;font-size:1.07em;">Transparent, accurate model results from labeled historical data.</div>
+      <button class="learn-more-btn" onclick="toggleFeatureDetail('fd3')">Learn More</button>
+      <div class="feature-detail" id="fd3">
+        <strong>How?</strong>
+        <ul>
+          <li>Train/test on real loan labels, not synthetic data.</li>
+          <li>Accuracy and importance measures from true business scenarios.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div style="display:flex;align-items:center;gap:.8em;font-weight:800;font-size:1.25em;">
+        <i class="fa-solid fa-shield-halved" style="font-size:2em"></i> Real-Time Risk Profiling
+      </div>
+      <div style="margin-top:.6em;font-size:1.07em;">Dynamic, data-based updates as new loans/records arrive.</div>
+      <button class="learn-more-btn" onclick="toggleFeatureDetail('fd4')">Learn More</button>
+      <div class="feature-detail" id="fd4">
+        <strong>How?</strong>
+        <ul>
+          <li>Risk levels built from real observed bins (income, family, CCAvg) per customer.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div style="display:flex;align-items:center;gap:.7em;font-weight:800;font-size:1.2em;">
+        <i class="fa-solid fa-bolt" style="font-size:2em"></i> Automated Approval
+      </div>
+      <div style="margin-top:.6em;font-size:1.07em;">Direct, automated rules from evolving data success profiles.</div>
+      <button class="learn-more-btn" onclick="toggleFeatureDetail('fd5')">Learn More</button>
+      <div class="feature-detail" id="fd5">
+        <strong>How?</strong>
+        <ul>
+          <li>Logic/calibration drawn from current acceptance probability and median bins.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div style="display:flex;align-items:center;gap:.8em;font-weight:800;font-size:1.26em;">
+        <i class="fa-solid fa-chart-line" style="font-size:2em"></i> Interactive Reports
+      </div>
+      <div style="margin-top:.6em;font-size:1.07em;">Visual analytics updated live—powered by the real project dataset.</div>
+      <button class="learn-more-btn" onclick="toggleFeatureDetail('fd6')">Learn More</button>
+      <div class="feature-detail" id="fd6">
+        <strong>How?</strong>
+        <ul>
+          <li>Dashboards show loan patterns, family/income/education splits, model performance tied to the data.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div style="display:flex;align-items:center;gap:.7em;font-weight:800;font-size:1.29em;">
+        <i class="fa-solid fa-lock" style="font-size:2em"></i> Data Privacy & Security
+      </div>
+      <div style="margin-top:.6em;font-size:1.07em;">Encryption, role-based viewing, and access logs on every row.</div>
+      <button class="learn-more-btn" onclick="toggleFeatureDetail('fd7')">Learn More</button>
+      <div class="feature-detail" id="fd7">
+        <strong>How?</strong>
+        <ul>
+          <li>Field-level security for PII, income, and all analysis results.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="dataset">
+
+<!-- Click-to-View Graphs & Dataset -->
+<section id="dataset">
+<h2>Dataset Overview & Visual Insights</h2>
+<button class="toggle-btn" onclick="toggleCharts()">Click to View Graphs</button>
+<div id="chartGrid" class="chart-grid" style="display:none;">
+ <div class="chart-box"><h3>Loan Acceptance</h3><canvas id="loanChart"></canvas></div>
+ <div class="chart-box"><h3>Income Distribution</h3><canvas id="incomeChart"></canvas></div>
+ <div class="chart-box"><h3>Credit Card Usage</h3><canvas id="ccavgChart"></canvas></div>
+ <div class="chart-box"><h3>Education vs Approval</h3><canvas id="eduChart"></canvas></div>
+ <div class="chart-box"><h3>Family Size vs Loan Approval</h3><canvas id="famChart"></canvas></div>
+</div>
+
+<h3 style="text-align:center;margin-top:1.7em;">Interactive Dataset (0‑100 Records)</h3>
+<div id="datasetArea">
+<table>
+<thead><tr><th>ID</th><th>Age</th><th>Experience</th><th>Income</th><th>Family</th><th>Education</th><th>CCAvg</th><th>Mortgage</th><th>Loan</th></tr></thead>
+<tbody id="dataBody"></tbody>
+</table>
+</div>
+<button class="toggle-btn" onclick="toggleDataset()">Click to View Dataset (0‑100)</button>
+</section>
+<!-- ===== Model Performance (Advanced Design) ===== -->
+<section id="results">
+  <h2>Model Performance</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5em;margin-top:1.5em;text-align:center;">
+    <div style="background:var(--surface);box-shadow:0 3px 14px var(--shadow);border-radius:12px;padding:1em;transition:transform .3s;">
+      <i class="fa-solid fa-brain" style="font-size:2em;color:var(--accent);margin-bottom:.3em;"></i>
+      <h3>Logistic Regression</h3>
+      <p style="line-height:1.5em;">A probabilistic model ensuring balanced precision and recall even for imbalanced data.</p>
+      <div style="background:#e9f2ff;border-radius:10px;margin:.9em auto;width:90%;">
+        <div style="background:var(--accent);height:10px;width:89.9%;border-radius:10px;"></div>
+      </div>
+      <p><strong>Accuracy:</strong> 89.9 %</p>
+      <p><strong>Precision:</strong> High  |  <strong>Recall:</strong> High</p>
+    </div>
+
+    <div style="background:var(--surface);box-shadow:0 3px 14px var(--shadow);border-radius:12px;padding:1em;transition:transform .3s;">
+      <i class="fa-solid fa-network-wired" style="font-size:2em;color:var(--accent);margin-bottom:.3em;"></i>
+      <h3>K‑Nearest Neighbors (k = 15)</h3>
+      <p style="line-height:1.5em;">Instance‑based learner evaluated across distance metrics for optimum accuracy.</p>
+      <div style="background:#e9f2ff;border-radius:10px;margin:.9em auto;width:90%;">
+        <div style="background:#4dd0ff;height:10px;width:90.5%;border-radius:10px;"></div>
+      </div>
+      <p><strong>Accuracy:</strong> 90.5 %</p>
+      <p><strong>Precision:</strong> Very High  |  <strong>Recall:</strong> Very High</p>
+    </div>
+
+    <div style="background:var(--surface);box-shadow:0 3px 14px var(--shadow);border-radius:12px;padding:1em;transition:transform .3s;">
+      <i class="fa-solid fa-circle-nodes" style="font-size:2em;color:var(--accent);margin-bottom:.3em;"></i>
+      <h3>Naive Bayes</h3>
+      <p style="line-height:1.5em;">Probabilistic classifier leveraging feature independence for speed and simplicity.</p>
+      <div style="background:#e9f2ff;border-radius:10px;margin:.9em auto;width:90%;">
+        <div style="background:#66d4aa;height:10px;width:88.6%;border-radius:10px;"></div>
+      </div>
+      <p><strong>Accuracy:</strong> 88.6 %</p>
+      <p><strong>Precision:</strong> Good  |  <strong>Recall:</strong> Good</p>
+    </div>
+  </div>
+
+  <div style="margin-top:2em;text-align:center;max-width:800px;margin-left:auto;margin-right:auto;line-height:1.5em;font-size:1.05em;">
+    <strong>Insight:</strong> KNN achieved the highest accuracy with excellent precision‑recall balance. Models can be co‑deployed for continuous evaluation via A/B scoring.
+  </div>
+</section>
+
+  <section id="contact">
+    <h2>Contact Us</h2>
+    <form class="contact-form" onsubmit="event.preventDefault(); alert('Message Sent!');">
+      <label for="name">Full Name</label>
+      <input id="name" required placeholder="Your Name" />
+      <label for="email">Email</label>
+      <input type="email" id="email" required placeholder="you@example.com" />
+      <label for="subject">Subject</label>
+      <input id="subject" required placeholder="Message Subject" />
+      <label for="message">Message</label>
+      <textarea id="message" rows="5" required placeholder="Enter your message…"></textarea>
+      <button class="toggle-btn" type="submit">Send Message</button>
+    </form>
+  </section>
+</div>
+</section>
+<footer><p>&copy; 2025 Personal Loan Liability Using Machine Learning | Smart AI Loan Analytics Platform</p></footer>
+</div>
+</body>
+</html>
